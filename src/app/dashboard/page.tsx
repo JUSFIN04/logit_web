@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import FolderList from '@/components/folders/FolderList'
+import DocumentList from '@/components/documents/DocumentList'
 
 export default async function DashboardPage() {
   const supabase = await createClient()
@@ -10,7 +11,7 @@ export default async function DashboardPage() {
 
   const { data: profile } = await supabase
     .from('profiles')
-    .select('username, display_name, trust_level, reputation_tier')
+    .select('username, display_name, reputation_tier')
     .eq('id', user.id)
     .single()
 
@@ -21,17 +22,26 @@ export default async function DashboardPage() {
     .is('parent_id', null)
     .order('created_at', { ascending: false })
 
+  const { data: documents } = await supabase
+    .from('documents')
+    .select('*')
+    .is('deleted_at', null)
+    .is('folder_id', null)
+    .order('created_at', { ascending: false })
+
   return (
     <div className="min-h-screen bg-gray-50">
-      <nav className="bg-white border-b px-6 py-4 flex items-center justify-between">
-        <h1 className="text-xl font-bold text-gray-900">Logit</h1>
+      <nav className="bg-white border-b px-6 py-4
+                      flex items-center justify-between">
+        <h1 className="text-xl font-bold text-gray-900">Agora</h1>
         <span className="text-sm text-gray-500">
           @{profile?.username}
         </span>
       </nav>
 
-      <main className="max-w-4xl mx-auto p-6">
+      <main className="max-w-4xl mx-auto p-6 space-y-8">
         <FolderList initialFolders={folders ?? []} />
+        <DocumentList initialDocuments={documents ?? []} />
       </main>
     </div>
   )
