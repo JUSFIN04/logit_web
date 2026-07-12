@@ -50,7 +50,7 @@ jobs:
         with:
           node-version: 20
           cache: npm
-          cache-dependency-path: agora-web/package-lock.json
+          cache-dependency-path: logit_web/package-lock.json
 
       - name: Install dependencies
         working-directory: .

@@ -1,63 +1,38 @@
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
+import FolderList from '@/components/folders/FolderList'
 
 export default async function DashboardPage() {
   const supabase = await createClient()
 
   const { data: { user } } = await supabase.auth.getUser()
-
-  if (!user) {
-    redirect('/sign-in')
-  }
+  if (!user) redirect('/sign-in')
 
   const { data: profile } = await supabase
     .from('profiles')
-    .select('*')
+    .select('username, display_name, trust_level, reputation_tier')
     .eq('id', user.id)
     .single()
 
-  const { data: entityCount } = await supabase
-    .from('entities')
-    .select('*', { count: 'exact', head: true })
+  const { data: folders } = await supabase
+    .from('folders')
+    .select('*')
+    .is('deleted_at', null)
+    .is('parent_id', null)
+    .order('created_at', { ascending: false })
 
   return (
-    <div className="min-h-screen bg-gray-50 p-8">
-      <div className="max-w-2xl mx-auto">
-        <h1 className="text-3xl font-bold text-gray-900 mb-2">
-          Welcome, {profile?.display_name || profile?.username}
-        </h1>
-        <p className="text-gray-500 mb-8">@{profile?.username}</p>
+    <div className="min-h-screen bg-gray-50">
+      <nav className="bg-white border-b px-6 py-4 flex items-center justify-between">
+        <h1 className="text-xl font-bold text-gray-900">Logit</h1>
+        <span className="text-sm text-gray-500">
+          @{profile?.username}
+        </span>
+      </nav>
 
-        <div className="grid grid-cols-3 gap-4 mb-8">
-          <div className="bg-white p-4 rounded-lg shadow-sm border">
-            <div className="text-2xl font-bold text-blue-600">
-              {entityCount ?? 0}
-            </div>
-            <div className="text-sm text-gray-500">Total entities</div>
-          </div>
-          <div className="bg-white p-4 rounded-lg shadow-sm border">
-            <div className="text-2xl font-bold text-green-600">
-              {profile?.reputation_tier}
-            </div>
-            <div className="text-sm text-gray-500">Reputation tier</div>
-          </div>
-          <div className="bg-white p-4 rounded-lg shadow-sm border">
-            <div className="text-2xl font-bold text-purple-600">
-              {profile?.trust_level}
-            </div>
-            <div className="text-sm text-gray-500">Trust level</div>
-          </div>
-        </div>
-
-        <div className="bg-white p-6 rounded-lg shadow-sm border">
-          <h2 className="font-semibold text-gray-900 mb-3">
-            Your profile
-          </h2>
-          <pre className="text-xs text-gray-500 overflow-auto">
-            {JSON.stringify(profile, null, 2)}
-          </pre>
-        </div>
-      </div>
+      <main className="max-w-4xl mx-auto p-6">
+        <FolderList initialFolders={folders ?? []} />
+      </main>
     </div>
   )
 }

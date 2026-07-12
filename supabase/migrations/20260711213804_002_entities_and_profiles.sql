@@ -128,4 +128,14 @@ create or replace function public.current_profile()
 returns public.profiles language sql security definer
 set search_path = '' as $$
   select * from public.profiles where id = auth.uid();
+
 $$;
+
+grant usage on schema public to anon, authenticated;
+
+grant select on public.profiles to anon, authenticated;
+grant insert, update, delete on public.profiles to authenticated;
+
+grant select on public.entities to anon, authenticated;
+
+grant execute on function public.current_profile() to authenticated;

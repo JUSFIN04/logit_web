@@ -119,4 +119,10 @@ begin
   end if;
   return false;
 end;
+
 $$;
+
+grant select on public.entity_kinds to anon, authenticated;
+grant select on public.system_settings to anon, authenticated;
+grant select on public.feature_flags to anon, authenticated;
+grant execute on function public.feature_enabled(text, uuid) to anon, authenticated;
