@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
+import Link from "next/link";
 import FolderList from "@/components/folders/FolderList";
 import DocumentList from "@/components/documents/DocumentList";
 import SearchBar from "@/components/search/SearchBar";
@@ -40,7 +41,12 @@ export default async function DashboardPage() {
       >
         <h1 className="text-xl font-bold text-gray-900">Agora</h1>
         <SearchBar />
-        <span className="text-sm text-gray-500">@{profile?.username}</span>
+        <Link
+          href="/profile"
+          className="text-sm text-gray-500 hover:text-gray-900 transition-colors"
+        >
+          @{profile?.username ?? "profile"}
+        </Link>
       </nav>
 
       <main className="max-w-4xl mx-auto p-6 space-y-8">
