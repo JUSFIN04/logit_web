@@ -1,42 +1,46 @@
-import { createClient } from '@/lib/supabase/server'
-import { redirect } from 'next/navigation'
-import FolderList from '@/components/folders/FolderList'
-import DocumentList from '@/components/documents/DocumentList'
+import { createClient } from "@/lib/supabase/server";
+import { redirect } from "next/navigation";
+import FolderList from "@/components/folders/FolderList";
+import DocumentList from "@/components/documents/DocumentList";
+import SearchBar from "@/components/search/SearchBar";
 
 export default async function DashboardPage() {
-  const supabase = await createClient()
+  const supabase = await createClient();
 
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) redirect('/sign-in')
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/sign-in");
 
   const { data: profile } = await supabase
-    .from('profiles')
-    .select('username, display_name, reputation_tier')
-    .eq('id', user.id)
-    .single()
+    .from("profiles")
+    .select("username, display_name, reputation_tier")
+    .eq("id", user.id)
+    .single();
 
   const { data: folders } = await supabase
-    .from('folders')
-    .select('*')
-    .is('deleted_at', null)
-    .is('parent_id', null)
-    .order('created_at', { ascending: false })
+    .from("folders")
+    .select("*")
+    .is("deleted_at", null)
+    .is("parent_id", null)
+    .order("created_at", { ascending: false });
 
   const { data: documents } = await supabase
-    .from('documents')
-    .select('*')
-    .is('deleted_at', null)
-    .is('folder_id', null)
-    .order('created_at', { ascending: false })
+    .from("documents")
+    .select("*")
+    .is("deleted_at", null)
+    .is("folder_id", null)
+    .order("created_at", { ascending: false });
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <nav className="bg-white border-b px-6 py-4
-                      flex items-center justify-between">
+      <nav
+        className="bg-white border-b px-6 py-4
+                flex items-center justify-between gap-4"
+      >
         <h1 className="text-xl font-bold text-gray-900">Agora</h1>
-        <span className="text-sm text-gray-500">
-          @{profile?.username}
-        </span>
+        <SearchBar />
+        <span className="text-sm text-gray-500">@{profile?.username}</span>
       </nav>
 
       <main className="max-w-4xl mx-auto p-6 space-y-8">
@@ -44,5 +48,5 @@ export default async function DashboardPage() {
         <DocumentList initialDocuments={documents ?? []} />
       </main>
     </div>
-  )
+  );
 }
