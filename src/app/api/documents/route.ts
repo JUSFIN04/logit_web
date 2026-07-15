@@ -1,4 +1,4 @@
-import { createClient } from '@/lib/supabase/server'
+import { createClient, createClientWithAccessToken } from '@/lib/supabase/server'
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 
@@ -17,6 +17,13 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
+  const { data: { session } } = await supabase.auth.getSession()
+  if (!session?.access_token) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  }
+
+  const db = await createClientWithAccessToken(session.access_token)
+
   const body = await request.json()
   const parsed = CreateDocumentSchema.safeParse(body)
   if (!parsed.success) {
@@ -26,7 +33,7 @@ export async function POST(request: Request) {
     )
   }
 
-  const { data, error } = await supabase
+  const { error } = await db
     .from('documents')
     .insert({
       title: parsed.data.title,
@@ -35,14 +42,18 @@ export async function POST(request: Request) {
       visibility: parsed.data.visibility,
       description: parsed.data.description,
     })
-    .select()
-    .single()
 
   if (error) {
+    if (error.code === '42501') {
+      return NextResponse.json(
+        { error: 'Forbidden by RLS policy', detail: error.message },
+        { status: 403 }
+      )
+    }
     return NextResponse.json({ error: error.message }, { status: 500 })
   }
 
-  return NextResponse.json(data, { status: 201 })
+  return NextResponse.json({ ok: true }, { status: 201 })
 }
 
 export async function GET(request: Request) {
@@ -52,10 +63,17 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
+  const { data: { session } } = await supabase.auth.getSession()
+  if (!session?.access_token) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  }
+
+  const db = await createClientWithAccessToken(session.access_token)
+
   const { searchParams } = new URL(request.url)
   const folderId = searchParams.get('folder_id')
 
-  let query = supabase
+  let query = db
     .from('documents')
     .select('*')
     .is('deleted_at', null)
@@ -70,6 +88,12 @@ export async function GET(request: Request) {
   const { data, error } = await query
 
   if (error) {
+    if (error.code === '42501') {
+      return NextResponse.json(
+        { error: 'Forbidden by RLS policy', detail: error.message },
+        { status: 403 }
+      )
+    }
     return NextResponse.json({ error: error.message }, { status: 500 })
   }
 

@@ -47,7 +47,13 @@ export default function FolderList({
       return
     }
 
-    setFolders(prev => [data, ...prev])
+    // Pull latest list so UI updates immediately without waiting for full refresh.
+    const listRes = await fetch('/api/folders', { method: 'GET' })
+    if (listRes.ok) {
+      const latestFolders = await listRes.json()
+      setFolders(latestFolders)
+    }
+
     setNewName('')
     setShowForm(false)
     setCreating(false)

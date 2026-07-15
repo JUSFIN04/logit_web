@@ -18,7 +18,7 @@ export default function DocumentList({
   initialDocuments: Document[]
   folderId?: string
 }) {
-  const [documents, setDocuments] = useState<Document[]>(initialDocuments)
+  const documents = initialDocuments
   const [newTitle, setNewTitle] = useState('')
   const [creating, setCreating] = useState(false)
   const [showForm, setShowForm] = useState(false)
@@ -50,10 +50,10 @@ export default function DocumentList({
       return
     }
 
-    setDocuments(prev => [data, ...prev])
     setNewTitle('')
     setShowForm(false)
     setCreating(false)
+    router.refresh()
   }
 
   return (

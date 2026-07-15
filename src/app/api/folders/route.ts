@@ -1,4 +1,4 @@
-import { createClient } from '@/lib/supabase/server'
+import { createClient, createClientWithAccessToken } from '@/lib/supabase/server'
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 
@@ -17,6 +17,13 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
+  const { data: { session } } = await supabase.auth.getSession()
+  if (!session?.access_token) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  }
+
+  const db = await createClientWithAccessToken(session.access_token)
+
   const body = await request.json()
   const parsed = CreateFolderSchema.safeParse(body)
 
@@ -27,7 +34,7 @@ export async function POST(request: Request) {
     )
   }
 
-  const { data, error } = await supabase
+  const { error } = await db
     .from('folders')
     .insert({
       name: parsed.data.name,
@@ -35,14 +42,18 @@ export async function POST(request: Request) {
       owner_id: user.id,
       visibility: parsed.data.visibility,
     })
-    .select()
-    .single()
 
   if (error) {
+    if (error.code === '42501') {
+      return NextResponse.json(
+        { error: 'Forbidden by RLS policy', detail: error.message },
+        { status: 403 }
+      )
+    }
     return NextResponse.json({ error: error.message }, { status: 500 })
   }
 
-  return NextResponse.json(data, { status: 201 })
+  return NextResponse.json({ ok: true }, { status: 201 })
 }
 
 export async function GET() {
@@ -53,13 +64,26 @@ export async function GET() {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
-  const { data, error } = await supabase
+  const { data: { session } } = await supabase.auth.getSession()
+  if (!session?.access_token) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  }
+
+  const db = await createClientWithAccessToken(session.access_token)
+
+  const { data, error } = await db
     .from('folders')
     .select('*')
     .is('deleted_at', null)
     .order('created_at', { ascending: false })
 
   if (error) {
+    if (error.code === '42501') {
+      return NextResponse.json(
+        { error: 'Forbidden by RLS policy', detail: error.message },
+        { status: 403 }
+      )
+    }
     return NextResponse.json({ error: error.message }, { status: 500 })
   }
 
