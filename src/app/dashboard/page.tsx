@@ -4,7 +4,7 @@ import Link from "next/link";
 import FolderList from "@/components/folders/FolderList";
 import DocumentList from "@/components/documents/DocumentList";
 import SearchBar from "@/components/search/SearchBar";
-import GroupList from '@/components/groups/GroupList'
+import GroupList from "@/components/groups/GroupList";
 
 export default async function DashboardPage() {
   const supabase = await createClient();
@@ -34,11 +34,11 @@ export default async function DashboardPage() {
     .is("folder_id", null)
     .order("created_at", { ascending: false });
 
-    const { data: groups } = await supabase
-  .from('groups')
-  .select('*')
-  .is('deleted_at', null)
-  .order('created_at', { ascending: false })
+  const { data: groups } = await supabase
+    .from("groups")
+    .select("*")
+    .is("deleted_at", null)
+    .order("created_at", { ascending: false });
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -48,6 +48,12 @@ export default async function DashboardPage() {
       >
         <h1 className="text-xl font-bold text-gray-900">Agora</h1>
         <SearchBar />
+        <Link
+          href="/messages"
+          className="text-sm text-gray-500 hover:text-gray-900 transition-colors"
+        >
+          Messages
+        </Link>
         <Link
           href="/profile"
           className="text-sm text-gray-500 hover:text-gray-900 transition-colors"
