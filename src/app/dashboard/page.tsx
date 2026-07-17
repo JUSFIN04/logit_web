@@ -5,6 +5,7 @@ import FolderList from "@/components/folders/FolderList";
 import DocumentList from "@/components/documents/DocumentList";
 import SearchBar from "@/components/search/SearchBar";
 import GroupList from "@/components/groups/GroupList";
+import NotificationBell from "@/components/notifications/NotificationBell";
 
 export default async function DashboardPage() {
   const supabase = await createClient();
@@ -46,7 +47,7 @@ export default async function DashboardPage() {
         className="bg-white border-b px-6 py-4
                 flex items-center justify-between gap-4"
       >
-        <h1 className="text-xl font-bold text-gray-900">Agora</h1>
+        <h1 className="text-xl font-bold text-gray-900">Logit</h1>
         <SearchBar />
         <Link
           href="/messages"
@@ -54,6 +55,13 @@ export default async function DashboardPage() {
         >
           Messages
         </Link>
+        <Link
+          href="/calendar"
+          className="text-sm text-gray-500 hover:text-gray-900 transition-colors"
+        >
+          Calendar
+        </Link>
+        <NotificationBell />
         <Link
           href="/profile"
           className="text-sm text-gray-500 hover:text-gray-900 transition-colors"

@@ -128,7 +128,7 @@ export default function GroupList({
                             focus-within:ring-2 focus-within:ring-blue-500">
               <span className="px-3 py-2 text-sm text-gray-400
                                bg-gray-50 border-r border-gray-300">
-                agora/
+                logit/
               </span>
               <input
                 type="text"

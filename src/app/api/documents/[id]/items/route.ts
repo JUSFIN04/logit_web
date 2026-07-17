@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { createClient, createClientWithAccessToken } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -31,6 +31,15 @@ export async function POST(
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+  if (!session?.access_token) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const db = await createClientWithAccessToken(session.access_token);
+
   // verify user can access this document
   const { data: doc } = await supabase
     .from("documents")
@@ -57,7 +66,7 @@ export async function POST(
     );
   }
 
-  const { data, error } = await supabase
+  const { error } = await db
     .from("document_items")
     .insert({
       document_id: id,
@@ -67,12 +76,16 @@ export async function POST(
       order_key: parsed.data.order_key ?? null,
       owner_id: user.id,
     })
-    .select()
-    .single();
 
   if (error) {
+    if (error.code === "42501") {
+      return NextResponse.json(
+        { error: "Forbidden by RLS policy", detail: error.message },
+        { status: 403 },
+      );
+    }
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 
-  return NextResponse.json(data, { status: 201 });
+  return NextResponse.json({ ok: true }, { status: 201 });
 }
