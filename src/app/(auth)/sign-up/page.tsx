@@ -49,7 +49,7 @@ export default function SignUpPage() {
     // success — in local dev, email confirmation is disabled by default
     // so the user is immediately signed in
     setSuccess(true)
-    setTimeout(() => router.push('/dashboard'), 1500)
+    setTimeout(() => router.push('/feed'), 1500)
   }
 
   if (success) {

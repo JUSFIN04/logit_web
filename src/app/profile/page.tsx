@@ -1,6 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
-import Link from "next/link";
+import AppNavbar from "@/components/navigation/AppNavbar";
 
 export default async function ProfilePage() {
   const supabase = await createClient();
@@ -31,18 +31,10 @@ export default async function ProfilePage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <nav className="bg-white border-b px-6 py-4">
-        <Link
-          href="/dashboard"
-          className="text-gray-400 hover:text-gray-600
-                     text-sm transition-colors"
-        >
-          ← Dashboard
-        </Link>
-        <h1 className="text-xl font-bold text-gray-900">Profile</h1>
-      </nav>
+      <AppNavbar />
 
       <main className="max-w-2xl mx-auto p-6 space-y-6">
+        <h1 className="text-xl font-bold text-gray-900">Profile</h1>
         {/* identity */}
         <div className="bg-white border rounded-lg p-6">
           <div className="flex items-center gap-4 mb-4">

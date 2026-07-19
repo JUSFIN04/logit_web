@@ -3,10 +3,10 @@ import { NextResponse } from 'next/server'
 import { z } from 'zod'
 
 const CreateDocumentSchema = z.object({
-  title: z.string().min(1).max(500).trim(),
-  folder_id: z.string().uuid().nullable().optional(),
-  visibility: z.enum(['private','restricted','unlisted','public'])
-    .default('private'),
+  title:       z.string().min(1).max(500).trim(),
+  folder_id:   z.string().uuid().nullable().optional(),
+  visibility:  z.enum(['private','restricted','unlisted','public'])
+               .default('private'),
   description: z.string().max(2000).optional(),
 })
 
@@ -24,7 +24,7 @@ export async function POST(request: Request) {
 
   const db = await createClientWithAccessToken(session.access_token)
 
-  const body = await request.json()
+  const body   = await request.json()
   const parsed = CreateDocumentSchema.safeParse(body)
   if (!parsed.success) {
     return NextResponse.json(
@@ -33,13 +33,28 @@ export async function POST(request: Request) {
     )
   }
 
+  // resolve folder: use provided, or fall back to "My Documents"
+  let folderId = parsed.data.folder_id ?? null
+
+  if (!folderId) {
+    const { data: defaultFolder } = await db
+      .from('folders')
+      .select('id')
+      .eq('owner_id', user.id)
+      .eq('name', 'My Documents')
+      .is('deleted_at', null)
+      .single()
+
+    folderId = defaultFolder?.id ?? null
+  }
+
   const { error } = await db
     .from('documents')
     .insert({
-      title: parsed.data.title,
-      folder_id: parsed.data.folder_id ?? null,
-      owner_id: user.id,
-      visibility: parsed.data.visibility,
+      title:       parsed.data.title,
+      folder_id:   folderId,
+      owner_id:    user.id,
+      visibility:  parsed.data.visibility,
       description: parsed.data.description,
     })
 
@@ -81,12 +96,9 @@ export async function GET(request: Request) {
 
   if (folderId) {
     query = query.eq('folder_id', folderId)
-  } else {
-    query = query.is('folder_id', null)
   }
 
   const { data, error } = await query
-
   if (error) {
     if (error.code === '42501') {
       return NextResponse.json(
@@ -96,6 +108,5 @@ export async function GET(request: Request) {
     }
     return NextResponse.json({ error: error.message }, { status: 500 })
   }
-
-  return NextResponse.json(data)
+  return NextResponse.json(data ?? [])
 }

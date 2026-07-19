@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useRef } from 'react'
+import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 
 type Notification = {
@@ -19,7 +20,6 @@ export default function NotificationBell() {
   const [open,          setOpen]          = useState(false)
   const [loading,       setLoading]       = useState(false)
   const panelRef = useRef<HTMLDivElement>(null)
-  const supabase = createClient()
 
   async function loadNotifications() {
     setLoading(true)
@@ -42,6 +42,7 @@ export default function NotificationBell() {
 
   useEffect(() => {
     const controller = new AbortController()
+    const supabase = createClient()
 
     async function fetchNotifications() {
       setLoading(true)
@@ -74,7 +75,10 @@ export default function NotificationBell() {
       )
       .subscribe()
 
-    return () => { supabase.removeChannel(channel) }
+    return () => {
+      controller.abort()
+      supabase.removeChannel(channel)
+    }
   }, [])
 
   // close on outside click
@@ -128,15 +132,24 @@ export default function NotificationBell() {
             <h3 className="text-sm font-semibold text-gray-900">
               Notifications
             </h3>
-            {unreadCount > 0 && (
-              <button
-                onClick={markAllRead}
-                className="text-xs text-blue-600 hover:text-blue-800
-                           transition-colors"
+            <div className="flex items-center gap-3">
+              <Link
+                href="/messages"
+                onClick={() => setOpen(false)}
+                className="text-xs text-gray-600 hover:text-gray-900 transition-colors"
               >
-                Mark all read
-              </button>
-            )}
+                Messages
+              </Link>
+              {unreadCount > 0 && (
+                <button
+                  onClick={markAllRead}
+                  className="text-xs text-blue-600 hover:text-blue-800
+                           transition-colors"
+                >
+                  Mark all read
+                </button>
+              )}
+            </div>
           </div>
 
           <div className="max-h-96 overflow-y-auto">

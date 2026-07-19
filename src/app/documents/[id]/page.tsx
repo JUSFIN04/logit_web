@@ -1,8 +1,10 @@
 import { createClient } from '@/lib/supabase/server'
 import { redirect, notFound } from 'next/navigation'
-import Link from 'next/link'
 import DocumentEditor from '@/components/documents/DocumentEditor'
 import ShareButton from '@/components/documents/ShareButton'
+import EntityStandingPanel from '@/components/standing/EntityStandingPanel'
+import EngagementBar from '@/components/engagement/EngagementBar'
+import AppNavbar from '@/components/navigation/AppNavbar'
 
 export default async function DocumentPage({
   params,
@@ -35,32 +37,33 @@ export default async function DocumentPage({
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <nav className="bg-white border-b px-6 py-4
-                      flex items-center gap-4">
-        <Link
-          href="/dashboard"
-          className="text-gray-400 hover:text-gray-600
-                     text-sm transition-colors"
-        >
-          ← Dashboard
-        </Link>
-        <span className="text-gray-300">/</span>
-        <h1 className="text-sm font-medium text-gray-900 truncate flex-1">
-          {document.title}
-        </h1>
-        <span className="text-xs text-gray-400 border border-gray-200
-                         rounded px-2 py-1">
-          {document.visibility}
-        </span>
-        {isOwner && (
-          <ShareButton
-            entityTable="documents"
-            entityId={document.id}
-          />
-        )}
-      </nav>
+      <AppNavbar />
 
       <main className="max-w-3xl mx-auto p-6">
+        <div className="flex items-center gap-4 mb-4">
+          <h1 className="text-sm font-medium text-gray-900 truncate flex-1">
+            {document.title}
+          </h1>
+          <span className="text-xs text-gray-400 border border-gray-200 rounded px-2 py-1">
+            {document.visibility}
+          </span>
+          {isOwner && (
+            <ShareButton
+              entityTable="documents"
+              entityId={document.id}
+            />
+          )}
+          <EntityStandingPanel
+            entityId={document.id}
+            entityKind="document"
+          />
+        </div>
+        <div className="mb-4">
+          <EngagementBar
+            entityId={document.id}
+            entityKind="document"
+          />
+        </div>
         <DocumentEditor
           document={document}
           initialItems={items ?? []}

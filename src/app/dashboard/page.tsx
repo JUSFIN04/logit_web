@@ -3,9 +3,8 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import FolderList from "@/components/folders/FolderList";
 import DocumentList from "@/components/documents/DocumentList";
-import SearchBar from "@/components/search/SearchBar";
 import GroupList from "@/components/groups/GroupList";
-import NotificationBell from "@/components/notifications/NotificationBell";
+import AppNavbar from "@/components/navigation/AppNavbar";
 
 export default async function DashboardPage() {
   const supabase = await createClient();
@@ -14,12 +13,6 @@ export default async function DashboardPage() {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) redirect("/sign-in");
-
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("username, display_name, reputation_tier")
-    .eq("id", user.id)
-    .single();
 
   const { data: folders } = await supabase
     .from("folders")
@@ -43,34 +36,23 @@ export default async function DashboardPage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <nav
-        className="bg-white border-b px-6 py-4
-                flex items-center justify-between gap-4"
-      >
-        <h1 className="text-xl font-bold text-gray-900">Logit</h1>
-        <SearchBar />
-        <Link
-          href="/messages"
-          className="text-sm text-gray-500 hover:text-gray-900 transition-colors"
-        >
-          Messages
-        </Link>
-        <Link
-          href="/calendar"
-          className="text-sm text-gray-500 hover:text-gray-900 transition-colors"
-        >
-          Calendar
-        </Link>
-        <NotificationBell />
-        <Link
-          href="/profile"
-          className="text-sm text-gray-500 hover:text-gray-900 transition-colors"
-        >
-          @{profile?.username ?? "profile"}
-        </Link>
-      </nav>
+      <AppNavbar active="dashboard" />
 
       <main className="max-w-4xl mx-auto p-6 space-y-8">
+        <div className="bg-white border rounded-lg p-4 flex items-center justify-between">
+          <div>
+            <p className="text-sm font-medium text-gray-900">Calendar</p>
+            <p className="text-xs text-gray-500">
+              Manage events and reminders.
+            </p>
+          </div>
+          <Link
+            href="/calendar"
+            className="text-sm text-blue-600 hover:text-blue-700 font-medium transition-colors"
+          >
+            Open calendar
+          </Link>
+        </div>
         <FolderList initialFolders={folders ?? []} />
         <DocumentList initialDocuments={documents ?? []} />
         <GroupList initialGroups={groups ?? []} />

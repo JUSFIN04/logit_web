@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
+import AppNavbar from '@/components/navigation/AppNavbar'
 
 export default async function MessagesPage() {
   const supabase = await createClient()
@@ -29,23 +30,10 @@ export default async function MessagesPage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <nav className="bg-white border-b px-6 py-4
-                      flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          <Link
-            href="/dashboard"
-            className="text-gray-400 hover:text-gray-600
-                       text-sm transition-colors"
-          >
-            ← Dashboard
-          </Link>
-          <h1 className="text-lg font-semibold text-gray-900">
-            Messages
-          </h1>
-        </div>
-      </nav>
+      <AppNavbar active="messages" />
 
       <main className="max-w-2xl mx-auto p-6">
+        <h1 className="text-lg font-semibold text-gray-900 mb-4">Messages</h1>
         {!memberships || memberships.length === 0 ? (
           <div className="bg-white border rounded-lg p-12 text-center">
             <div className="text-4xl mb-3">💬</div>

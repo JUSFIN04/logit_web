@@ -1,7 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { redirect, notFound } from 'next/navigation'
-import Link from 'next/link'
 import MessageThread from '@/components/messages/MessageThread'
+import AppNavbar from '@/components/navigation/AppNavbar'
 
 export default async function ConversationPage({
   params,
@@ -63,20 +63,13 @@ export default async function ConversationPage({
 
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col">
-      <nav className="bg-white border-b px-6 py-4
-                      flex items-center gap-4 shrink-0">
-        <Link
-          href="/messages"
-          className="text-gray-400 hover:text-gray-600
-                     text-sm transition-colors"
-        >
-          ← Messages
-        </Link>
-        <span className="text-gray-300">/</span>
+      <AppNavbar active="messages" />
+
+      <div className="shrink-0 max-w-5xl w-full mx-auto px-6 pt-4">
         <h1 className="text-sm font-medium text-gray-900">
           {otherPerson?.display_name || otherPerson?.username || 'Conversation'}
         </h1>
-      </nav>
+      </div>
 
       <MessageThread
         conversationId={id}
