@@ -21,7 +21,7 @@ export async function GET(request: Request) {
   }
 
   const { data, error } = await supabase
-    .rpc('get_collaborators', {
+    .rpc('get_entity_shares', {
       p_table: table,
       p_id: id,
     })
@@ -30,5 +30,15 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: error.message }, { status: 500 })
   }
 
-  return NextResponse.json(data)
+  const { data: links, error: linksError } = await supabase
+    .rpc('get_share_links', {
+      p_table: table,
+      p_id: id,
+    })
+
+  if (linksError) {
+    return NextResponse.json({ error: linksError.message }, { status: 500 })
+  }
+
+  return NextResponse.json({ shares: data ?? [], links: links ?? [] })
 }

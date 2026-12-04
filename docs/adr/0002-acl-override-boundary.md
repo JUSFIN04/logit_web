@@ -1,17 +1,23 @@
-# ADR 0002: ACL Override Boundary Inheritance
+# ADR 0002: Additive ACL Inheritance
 
 ## Status
 Accepted
 
 ## Decision
-Permissions inherit upward (document → folder → parent folder)
-ONLY when the entity has zero permission rows of its own.
-Any ACL row stops upward inheritance for that entity.
+Document and folder access inherits upward (document → folder → parent
+folder). Direct user and group grants add to inherited access. Setting
+`inherit_permissions` to `false` on a document or folder stops inheritance
+at that entity while preserving its direct grants and ownership.
+
+Public or unlisted visibility remains an independent way to view an entity;
+stopping folder inheritance does not silently change its visibility.
 
 ## Why
-Mirrors Google Drive / Notion behavior. Predictable to users.
-Prevents accidental permission leakage.
+Sharing a child with one person should not unexpectedly remove the parent
+folder's collaborators. An explicit restricted-access setting makes the
+exception visible and deliberate.
 
 ## Alternatives rejected
-- Always inherit, child wins: complex to reason about
+- Replacing inherited access whenever a child has direct grants: surprising
+  for ordinary “add a collaborator” sharing
 - Never inherit: every entity needs explicit grants (verbose)

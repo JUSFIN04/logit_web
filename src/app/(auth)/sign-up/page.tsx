@@ -12,6 +12,7 @@ export default function SignUpPage() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState(false)
+  const [confirmationRequired, setConfirmationRequired] = useState(false)
   const router = useRouter()
   const supabase = createClient()
 
@@ -32,31 +33,59 @@ export default function SignUpPage() {
       return
     }
 
-    const { error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        data: { username: username.toLowerCase() }
+    try {
+      const { data, error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          data: { username: username.toLowerCase() }
+        }
+      })
+
+      if (error) {
+        const message = error.message || 'Unable to create your account. Please try again.'
+        const details = [
+          error.code,
+          error.status ? `HTTP ${error.status}` : null
+        ].filter(Boolean).join(', ')
+        const errorMessage = details ? `${message} (${details})` : message
+        console.warn(`Sign-up failed: ${errorMessage}`)
+        setError(errorMessage)
+        return
       }
-    })
 
-    if (error) {
-      setError(error.message)
+      setConfirmationRequired(!data.session)
+      setSuccess(true)
+      if (data.session) {
+        setTimeout(() => router.push('/feed'), 1500)
+      }
+    } catch (error) {
+      setError(
+        error instanceof Error && error.message
+          ? error.message
+          : 'Unable to create your account. Please try again.'
+      )
+    } finally {
       setLoading(false)
-      return
     }
-
-    // success — in local dev, email confirmation is disabled by default
-    // so the user is immediately signed in
-    setSuccess(true)
-    setTimeout(() => router.push('/feed'), 1500)
   }
 
   if (success) {
     return (
       <div className="bg-white p-8 rounded-lg shadow text-center">
-        <div className="text-green-600 text-xl mb-2">✓ Account created</div>
-        <p className="text-gray-500 text-sm">Taking you to your dashboard...</p>
+        <div className="text-green-600 text-xl mb-2">
+          {confirmationRequired ? 'Check your email' : '✓ Account created'}
+        </div>
+        <p className="text-gray-500 text-sm">
+          {confirmationRequired
+            ? 'Confirm your email address before signing in.'
+            : 'Taking you to your dashboard...'}
+        </p>
+        {confirmationRequired && (
+          <Link href="/sign-in" className="inline-block mt-4 text-blue-600 hover:underline">
+            Sign in
+          </Link>
+        )}
       </div>
     )
   }

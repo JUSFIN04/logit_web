@@ -29,7 +29,15 @@ export default function SignInPage() {
       return;
     }
 
-    router.push('/feed')
+    const requestedPath = new URLSearchParams(window.location.search).get('next')
+    let destination = '/feed'
+    if (requestedPath) {
+      const parsedPath = new URL(requestedPath, window.location.origin)
+      if (parsedPath.origin === window.location.origin) {
+        destination = `${parsedPath.pathname}${parsedPath.search}${parsedPath.hash}`
+      }
+    }
+    router.push(destination)
     router.refresh();
   }
 

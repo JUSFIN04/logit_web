@@ -12,9 +12,11 @@ type Folder = {
 }
 
 export default function FolderList({
-  initialFolders
+  initialFolders,
+  activeFolderId,
 }: {
   initialFolders: Folder[]
+  activeFolderId?: string
 }) {
   const [folders, setFolders] = useState<Folder[]>(initialFolders)
   const [newName, setNewName] = useState('')
@@ -64,6 +66,29 @@ export default function FolderList({
     // soft delete via update (sets deleted_at)
     // for now, just remove from UI — full implementation in later migration
     setFolders(prev => prev.filter(f => f.id !== id))
+  }
+
+  async function renameFolder(folder: Folder) {
+    const nextName = window.prompt('Rename folder', folder.name)?.trim()
+    if (!nextName || nextName === folder.name) return
+
+    setError(null)
+    const res = await fetch(`/api/folders/${folder.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: nextName }),
+    })
+
+    const data = await res.json()
+    if (!res.ok) {
+      setError(data.error || 'Failed to rename folder')
+      return
+    }
+
+    setFolders(prev => prev.map(f => (
+      f.id === folder.id ? { ...f, name: nextName } : f
+    )))
+    router.refresh()
   }
 
   return (
@@ -139,9 +164,13 @@ export default function FolderList({
           {folders.map(folder => (
             <div
               key={folder.id}
+              onClick={() => router.push(`/dashboard?folder=${folder.id}`)}
               className="bg-white border rounded-lg px-4 py-3
                          flex items-center justify-between
-                         hover:border-blue-300 transition-colors"
+                         hover:border-blue-300 transition-colors cursor-pointer
+                         focus-within:ring-2 focus-within:ring-blue-200
+                         data-[active=true]:border-blue-400 data-[active=true]:bg-blue-50"
+              data-active={activeFolderId === folder.id}
             >
               <div className="flex items-center gap-3">
                 <span className="text-xl">📁</span>
@@ -155,14 +184,29 @@ export default function FolderList({
                   </p>
                 </div>
               </div>
-              <button
-                onClick={() => deleteFolder(folder.id)}
-                className="text-gray-300 hover:text-red-500
-                           transition-colors text-sm"
-                title="Delete folder"
-              >
-                ✕
-              </button>
+              <div className="flex items-center gap-3">
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    renameFolder(folder)
+                  }}
+                  className="text-gray-300 hover:text-blue-500 transition-colors text-sm"
+                  title="Rename folder"
+                >
+                  ✎
+                </button>
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    deleteFolder(folder.id)
+                  }}
+                  className="text-gray-300 hover:text-red-500
+                             transition-colors text-sm"
+                  title="Delete folder"
+                >
+                  ✕
+                </button>
+              </div>
             </div>
           ))}
         </div>

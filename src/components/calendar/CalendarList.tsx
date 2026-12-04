@@ -2,9 +2,13 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import ShareButton from '@/components/documents/ShareButton'
+import Link from 'next/link'
+import { contextFeedHref } from '@/lib/discussions'
 
 type Calendar = {
   id:          string
+  owner_id:    string
   name:        string
   description: string | null
   visibility:  string
@@ -25,8 +29,10 @@ const PRESET_COLORS = [
 
 export default function CalendarList({
   initialCalendars,
+  shareableCalendarIds,
 }: {
   initialCalendars: Calendar[]
+  shareableCalendarIds: string[]
 }) {
   const [calendars, setCalendars] = useState<Calendar[]>(initialCalendars)
   const [showForm,  setShowForm]  = useState(false)
@@ -217,6 +223,12 @@ export default function CalendarList({
               <span className="text-xs text-gray-400 shrink-0">
                 {cal.visibility}
               </span>
+              <Link href={contextFeedHref('calendars', cal.id)} onClick={event => event.stopPropagation()} className="text-xs text-blue-700">Feed</Link>
+              {shareableCalendarIds.includes(cal.id) && (
+                <span onClick={event => event.stopPropagation()}>
+                  <ShareButton entityTable="calendars" entityId={cal.id} />
+                </span>
+              )}
               <span className="text-gray-300 text-sm">→</span>
             </div>
           ))}

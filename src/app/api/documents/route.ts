@@ -48,9 +48,12 @@ export async function POST(request: Request) {
     folderId = defaultFolder?.id ?? null
   }
 
+  const documentId = crypto.randomUUID()
+
   const { error } = await db
     .from('documents')
     .insert({
+      id:          documentId,
       title:       parsed.data.title,
       folder_id:   folderId,
       owner_id:    user.id,
@@ -68,7 +71,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: error.message }, { status: 500 })
   }
 
-  return NextResponse.json({ ok: true }, { status: 201 })
+  return NextResponse.json({ ok: true, id: documentId }, { status: 201 })
 }
 
 export async function GET(request: Request) {

@@ -3,15 +3,20 @@
 import { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
+import { z } from 'zod'
 
-type Notification = {
-  id: string
-  kind: string
-  title: string
-  body: string | null
-  link_url: string | null
-  is_read: boolean
-  created_at: string
+const NotificationSchema = z.object({
+  id: z.string(), kind: z.string(), title: z.string(), body: z.string().nullable(),
+  link_url: z.string().nullable(), is_read: z.boolean(), created_at: z.string(),
+})
+type Notification = z.infer<typeof NotificationSchema>
+
+async function fetchNotificationList(signal?: AbortSignal) {
+  const res = await fetch('/api/notifications', { signal })
+  if (!res.ok) throw new Error('Unable to load notifications')
+  const notifications = z.array(NotificationSchema).parse(await res.json())
+  const unreadCount = z.coerce.number().int().min(0).parse(res.headers.get('X-Unread-Count'))
+  return { notifications, unreadCount }
 }
 
 export default function NotificationBell() {
@@ -19,65 +24,72 @@ export default function NotificationBell() {
   const [unreadCount,   setUnreadCount]   = useState(0)
   const [open,          setOpen]          = useState(false)
   const [loading,       setLoading]       = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const panelRef = useRef<HTMLDivElement>(null)
 
   async function loadNotifications() {
     setLoading(true)
-    const res = await fetch('/api/notifications')
-    if (res.ok) {
-      const data = await res.json()
-      setNotifications(data)
-      setUnreadCount(data.filter((n: Notification) => !n.is_read).length)
-    }
-    setLoading(false)
+    setError(null)
+    try {
+      const data = await fetchNotificationList()
+      setNotifications(data.notifications)
+      setUnreadCount(data.unreadCount)
+    } catch (error) { setError(error instanceof Error ? error.message : 'Unable to load notifications') }
+    finally { setLoading(false) }
   }
 
   async function markAllRead() {
-    await fetch('/api/notifications', { method: 'PATCH' })
-    setNotifications(prev =>
-      prev.map(n => ({ ...n, is_read: true }))
-    )
-    setUnreadCount(0)
+    setError(null)
+    try {
+      const res = await fetch('/api/notifications', { method: 'PATCH' })
+      if (!res.ok) throw new Error('Unable to mark notifications read')
+      setNotifications(prev => prev.map(n => ({ ...n, is_read: true })))
+      setUnreadCount(0)
+    } catch (error) { setError(error instanceof Error ? error.message : 'Unable to mark read') }
   }
 
   useEffect(() => {
     const controller = new AbortController()
     const supabase = createClient()
+    let channel: ReturnType<typeof supabase.channel> | undefined
+    let latestRequest = 0
 
     async function fetchNotifications() {
-      setLoading(true)
-      const res = await fetch('/api/notifications', { signal: controller.signal })
-      if (res.ok) {
-        const data = await res.json()
-        setNotifications(data)
-        setUnreadCount(data.filter((n: Notification) => !n.is_read).length)
+      const request = ++latestRequest
+      try {
+        setLoading(true)
+        const data = await fetchNotificationList(controller.signal)
+        if (controller.signal.aborted || request !== latestRequest) return
+        setNotifications(data.notifications)
+        setUnreadCount(data.unreadCount)
+        setError(null)
+      } catch (error) {
+        if (controller.signal.aborted || request !== latestRequest) return
+        console.error('Failed to load notifications:', error)
+        setError(error instanceof Error ? error.message : 'Unable to load notifications')
+      } finally {
+        if (!controller.signal.aborted && request === latestRequest) {
+          setLoading(false)
+        }
       }
-      setLoading(false)
     }
 
-    fetchNotifications()
-
-    // realtime: listen for new notifications
-    const channel = supabase
-      .channel('notifications')
-      .on(
-        'postgres_changes',
-        {
-          event:  'INSERT',
-          schema: 'public',
-          table:  'notifications',
-        },
-        payload => {
-          const n = payload.new as Notification
-          setNotifications(prev => [n, ...prev])
-          setUnreadCount(prev => prev + 1)
-        }
-      )
-      .subscribe()
+    async function subscribe() {
+      const { data: { user }, error } = await supabase.auth.getUser()
+      if (controller.signal.aborted) return
+      if (error || !user) { setError(error?.message ?? 'Sign in to view notifications'); return }
+      channel = supabase.channel(`notifications:${user.id}`)
+        .on('postgres_changes', {
+          event: '*', schema: 'public', table: 'notifications', filter: `profile_id=eq.${user.id}`,
+        }, () => { void fetchNotifications() })
+        .subscribe()
+      await fetchNotifications()
+    }
+    void subscribe()
 
     return () => {
-      controller.abort()
-      supabase.removeChannel(channel)
+      controller.abort('notification-bell-unmounted')
+      if (channel) void supabase.removeChannel(channel)
     }
   }, [])
 
@@ -134,6 +146,13 @@ export default function NotificationBell() {
             </h3>
             <div className="flex items-center gap-3">
               <Link
+                href="/notifications"
+                onClick={() => setOpen(false)}
+                className="text-xs text-blue-600 hover:text-blue-800"
+              >
+                Dashboard
+              </Link>
+              <Link
                 href="/messages"
                 onClick={() => setOpen(false)}
                 className="text-xs text-gray-600 hover:text-gray-900 transition-colors"
@@ -153,6 +172,7 @@ export default function NotificationBell() {
           </div>
 
           <div className="max-h-96 overflow-y-auto">
+            {error && <p role="alert" className="text-red-600 text-xs px-4 py-2">{error}</p>}
             {loading ? (
               <div className="px-4 py-8 text-center">
                 <div className="w-5 h-5 border-2 border-blue-500

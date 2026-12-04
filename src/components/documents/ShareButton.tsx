@@ -7,7 +7,7 @@ export default function ShareButton({
   entityTable,
   entityId,
 }: {
-  entityTable: 'folders' | 'documents'
+  entityTable: 'folders' | 'documents' | 'calendars' | 'tags'
   entityId: string
 }) {
   const [open, setOpen] = useState(false)
@@ -15,9 +15,12 @@ export default function ShareButton({
   return (
     <>
       <button
+        type="button"
         onClick={() => setOpen(true)}
-        className="bg-gray-900 text-white px-3 py-1.5 rounded text-sm
-                   font-medium hover:bg-gray-700 transition-colors"
+        className="px-3 py-1.5 rounded text-sm font-medium text-blue-700
+                   hover:text-blue-900 hover:underline underline-offset-4
+                   focus-visible:outline-2 focus-visible:outline-offset-2
+                   focus-visible:outline-blue-600 transition-colors"
       >
         Share
       </button>

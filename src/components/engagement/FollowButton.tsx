@@ -17,41 +17,48 @@ export default function FollowButton({
   const [following, setFollowing] = useState(initialFollowing)
   const [count,     setCount]     = useState(initialCount)
   const [loading,   setLoading]   = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const supabase = createClient()
 
   async function toggle() {
     setLoading(true)
-
-    if (following) {
-      const { error } = await supabase
+    setError(null)
+    try {
+      const { data: { user }, error: authError } = await supabase.auth.getUser()
+      if (authError) throw authError
+      if (!user) throw new Error('Sign in to follow this resource')
+      if (following) {
+        const { error } = await supabase
         .from('follows')
         .delete()
         .eq('entity_id', entityId)
+        .eq('profile_id', user.id)
 
-      if (!error) {
+        if (error) throw error
         setFollowing(false)
-        setCount(c => c - 1)
-      }
-    } else {
-      const { error } = await supabase
+        setCount(c => Math.max(0, c - 1))
+      } else {
+        const { error } = await supabase
         .from('follows')
         .insert({
+          profile_id: user.id,
           entity_id:          entityId,
           entity_kind:        entityKind,
           notification_level: 'major',
         })
 
-      if (!error) {
+        if (error) throw error
         setFollowing(true)
         setCount(c => c + 1)
       }
-    }
-
-    setLoading(false)
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Unable to update follow')
+    } finally { setLoading(false) }
   }
 
   return (
-    <button
+    <div>
+      <button
       onClick={toggle}
       disabled={loading}
       className={`
@@ -74,6 +81,8 @@ export default function FollowButton({
           {count}
         </span>
       )}
-    </button>
+      </button>
+      {error && <p role="alert" className="text-xs text-red-600 mt-1">{error}</p>}
+    </div>
   )
 }

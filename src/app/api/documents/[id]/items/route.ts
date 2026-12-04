@@ -4,13 +4,30 @@ import { z } from "zod";
 
 const CreateItemSchema = z.object({
   type: z.enum([
+    "heading",
     "text",
+    "callout",
+    "quote",
+    "divider",
+    "image",
+    "video",
+    "audio",
+    "file",
     "link",
-    "media",
+    "code",
+    "table",
+    "checklist",
     "poll",
-    "reference",
-    "calendar",
+    "rating",
+    "vote",
+    "citation",
+    "glossary_term",
+    "countdown",
+    "recurring_marker",
     "calendar_item",
+    "invoice",
+    "timeline",
+    "contract",
   ]),
   content: z.record(z.string(), z.unknown()).optional(),
   section_id: z.string().uuid().optional(),
@@ -66,9 +83,12 @@ export async function POST(
     );
   }
 
+  const itemId = crypto.randomUUID()
+
   const { error } = await db
     .from("document_items")
     .insert({
+      id: itemId,
       document_id: id,
       type: parsed.data.type,
       content: parsed.data.content ?? null,
@@ -87,5 +107,14 @@ export async function POST(
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 
-  return NextResponse.json({ ok: true }, { status: 201 });
+  return NextResponse.json(
+    {
+      id: itemId,
+      type: parsed.data.type,
+      content: parsed.data.content ?? null,
+      order_key: parsed.data.order_key ?? null,
+      created_at: new Date().toISOString(),
+    },
+    { status: 201 },
+  );
 }

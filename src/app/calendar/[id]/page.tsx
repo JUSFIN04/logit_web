@@ -1,7 +1,11 @@
 import { createClient } from '@/lib/supabase/server'
-import { redirect, notFound } from 'next/navigation'
+import { notFound } from 'next/navigation'
 import MonthView from '@/components/calendar/MonthView'
 import AppNavbar from '@/components/navigation/AppNavbar'
+import PublicEntityView from '@/components/public/PublicEntityView'
+import type { Metadata } from 'next'
+
+export const metadata: Metadata = { robots: { index: false, follow: false } }
 
 export default async function CalendarPage({
   params,
@@ -11,7 +15,7 @@ export default async function CalendarPage({
   const { id } = await params
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) redirect('/sign-in')
+  if (!user) return <PublicEntityView table="calendars" id={id} />
 
   const { data: calendar } = await supabase
     .from('calendars')
